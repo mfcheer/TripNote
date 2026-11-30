@@ -1,23 +1,17 @@
-# TripNote 海岸柔光首页 · Design QA
+# TripNote 浅蓝渐变首页 · Design QA
 
 **Findings**
 
-- No remaining P0/P1/P2 findings. The 390 × 844 homepage maintains the reference's masthead, shoulder-lit road, muted distant ridges, and centered controls. The existing Chinese system font stack, weights, wrapping, line heights, live copy, action blue, 44 px controls and layout remain unchanged.
-- P3: The sea and foliage are a little clearer and more saturated in the clean portrait than in the mock. The original shoreline, road bend and light treatment remain recognizable.
+- No remaining P0/P1/P2 layout or interaction issues. System typography, font hierarchy, plan button width/height, restore link, brand mark and content order match the designs closely. The page gradient has the approved restrained pale blue-to-near-white palette.
+- Intentional deviation: the live route is an offline schematic from itinerary coordinates, not a raster map from the mock. A subtle coordinate grid replaces illustrated roads and terrain; the app does not invent map features or request map or routing services on the homepage. For a loop, the visible shape closes where the itinerary returns to the start. Up to four spaced labels reflect the selected trip, so they can differ from the mock's illustrative stops. Date formatting uses the existing app formatter.
+- Small differences: live text and tap targets retain the app's system sizes. Header and controls vary by a few to about 20 pixels from the mock; this is acceptable on differing viewport heights.
 
 **Evidence**
 
-- Source: `/Users/mfcheer/.codex/generated_images/01a062b1-92c2-7201-89de-2919c8c63072/exec-a827112b-e6fd-444d-aafb-5a6cadd30770.png` (853 × 1844).
-- Implementation: `/tmp/tripnote-cinema-mobile.jpg` (390 × 844 CSS px and screenshot px, 1×), homepage with 云南之旅 and 11.30 · 1 天.
-- Normalized side by side: `/tmp/tripnote-cinema-qa.png` (780 × 844). The road, logo, spacing, color, and text region are readable at the compared resolution; no focused crop is needed.
-- Initial comparison: `/tmp/tripnote-cinema-qa-initial.png`. P2: too much haze over the road base and action region relative to the approved image. Lowered the mobile overlay's middle stops from 58%/52% to 40%/36% and recaptured. The revised comparison above recovers rock and water definition without removing the reading backdrop.
-- Desktop adaptation: `/tmp/tripnote-cinema-desktop.jpg` (1280 × 720, 1×): wide composition retained, with an unobstructed left action area. There is no desktop reference.
-- Browser: continue opened 云南之旅, backup opened 数据管理, and both image variants loaded. No browser errors were captured during those flows. This check did not import backup data.
-
-**Implementation checklist**
-
-- [x] Compare the rendered mobile homepage against the selected design.
-- [x] Check the responsive desktop arrangement and unchanged homepage actions.
-- [x] Verify the production build.
+- Source visuals (390 × 844 logical): `/Users/mfcheer/.codex/generated_images/01a062b1-92c2-7201-89de-2919c8c63072/exec-b0b6ae0d-74d5-4435-aad5-7eec1a99a9c5.png` (852 × 1846, personal trip) and `/Users/mfcheer/.codex/generated_images/01a062b1-92c2-7201-89de-2919c8c63072/exec-5f23d350-b320-4fad-bd27-7df0b4e3075c.png` (832 × 1814, first launch).
+- Browser screenshots at 390 × 844 CSS and physical pixels: `/tmp/tripnote-blue-route.jpg` (local fixture created from the Northeast itinerary), `/tmp/tripnote-blue-empty.jpg` (no personal trip). Desktop adaptation at 1280 × 720: `/tmp/tripnote-blue-desktop.jpg`.
+- Final normalized comparisons: `/tmp/tripnote-blue-route-qa.png` and `/tmp/tripnote-blue-empty-qa.png` (780 × 844 each). At 1× the route markers, photo crop, labels and controls are clear without a separate focused crop.
+- Initial P2: empty state was too high and the map read as a blank block. Increased first-launch spacing, tightened the active route group, and added a low-contrast map grid and tint grounded in the coordinate projection. Initial evidence: `/tmp/tripnote-blue-route-initial.png` and `/tmp/tripnote-blue-empty-initial.png`; final state recaptured above.
+- Verified example opens the existing example itinerary, restore goes to data management, and continue opens the personal trip. An existing trip with no positioned items shows no route. No console errors in the checked flows. Test backup was used only in a separate local origin.
 
 final result: passed
