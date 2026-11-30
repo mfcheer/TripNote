@@ -35,12 +35,12 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
     <main className="h-full overflow-y-auto bg-bg text-text">
       <div className="relative isolate min-h-full">
         <img
-          src={`${import.meta.env.BASE_URL}trip-home-atlas.webp`}
+          src={`${import.meta.env.BASE_URL}trip-home-daylight.webp`}
           alt=""
           fetchPriority="high"
           className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[58%_center] md:object-center"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-bg/35 via-bg/55 to-bg/15 md:bg-linear-to-r md:from-bg/80 md:via-bg/20 md:to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_26%,color-mix(in_srgb,var(--color-bg)_58%,transparent)_47%,color-mix(in_srgb,var(--color-bg)_52%,transparent)_65%,transparent_88%)] md:bg-linear-to-r md:from-bg/80 md:via-bg/20 md:to-transparent" />
         <div className="mx-auto grid min-h-dvh max-w-[75rem] grid-rows-[auto_1fr] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] md:px-12 md:pt-10 md:pb-16">
           <header className="flex items-center gap-2.5">
             <LogoIcon size={32} />
