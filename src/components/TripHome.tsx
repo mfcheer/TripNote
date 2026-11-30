@@ -32,43 +32,40 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
     ?? userTrips.at(-1)
 
   return (
-    <main className="h-full overflow-y-auto bg-bg">
-      <div className="mx-auto max-w-[32rem] px-[22px] pt-[max(2.875rem,env(safe-area-inset-top))] pb-[max(1.75rem,env(safe-area-inset-bottom))] md:max-w-[66rem] md:px-10 md:pt-[clamp(3.5rem,12vh,8rem)]">
-        <header className="flex items-center gap-2.5">
-          <LogoIcon size={32} />
-          <span className="text-[17px] font-semibold tracking-tight text-text">TripNote</span>
-        </header>
-        <section aria-labelledby="trip-home-title" className="mt-[27px] grid min-w-0 gap-[17px] md:mt-10 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] md:items-center md:gap-[clamp(2rem,5vw,4.5rem)]">
-          <img
-            src={`${import.meta.env.BASE_URL}trip-home-mountain.webp`}
-            alt=""
-            width={752}
-            height={434}
-            fetchPriority="high"
-            className="aspect-[752/434] w-full rounded-[18px] object-cover md:rounded-[clamp(18px,3vw,28px)]"
-          />
-          <div className="min-w-0 px-0.5 md:px-0">
-            <div className="min-w-0">
-              <h1 id="trip-home-title" className="text-[20px] leading-snug font-semibold text-text [overflow-wrap:anywhere] md:text-2xl">
-                {recentTrip?.name ?? '开始一趟旅行'}
-              </h1>
-              {recentTrip && <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
-                {tripDateRange(recentTrip)} · {recentTrip.days.length} 天
-              </p>}
-            </div>
-            <button type="button" onClick={() => recentTrip ? onContinue(recentTrip.id) : onStart()} className="mt-[22px] min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action">
+    <main className="h-full overflow-y-auto bg-[#14242a] text-white">
+      <div className="relative isolate min-h-full">
+        <img
+          src={`${import.meta.env.BASE_URL}trip-home-coast.webp`}
+          alt=""
+          fetchPriority="high"
+          className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[56%_center] md:object-center"
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,21,27,.76),transparent_24%,transparent_38%,rgba(10,21,27,.82)_71%,rgba(10,21,27,.94))] md:bg-[linear-gradient(90deg,rgba(10,21,27,.9),rgba(10,21,27,.76)_29%,rgba(10,21,27,.25)_59%,transparent_84%)]" />
+        <div className="mx-auto grid min-h-dvh max-w-[75rem] grid-rows-[auto_1fr] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] md:px-12 md:pt-10 md:pb-16">
+          <header className="flex items-center gap-2.5">
+            <LogoIcon size={32} />
+            <span className="text-[17px] font-semibold tracking-tight">TripNote</span>
+          </header>
+          <section aria-labelledby="trip-home-title" className="mt-12 w-full min-w-0 max-w-[23rem] self-end md:self-center">
+            <h1 id="trip-home-title" className="text-[23px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[28px]">
+              {recentTrip?.name ?? '开始一趟旅行'}
+            </h1>
+            {recentTrip && <p className="mt-1.5 text-sm leading-relaxed text-white/85">
+              {tripDateRange(recentTrip)} · {recentTrip.days.length} 天
+            </p>}
+            <button type="button" onClick={() => recentTrip ? onContinue(recentTrip.id) : onStart()} className="mt-[22px] min-h-11 w-full rounded-xl bg-white px-5 py-2 text-[15px] font-semibold text-[#14242a] transition-colors hover:bg-[#e7eff1] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
               {recentTrip ? '继续规划' : '开始规划'}
             </button>
             <div className="mt-1.5 -ml-1 flex flex-wrap gap-x-5">
-              {example && <button type="button" onClick={() => onContinue(example.id)} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+              {example && <button type="button" onClick={() => onContinue(example.id)} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-white/90 hover:underline focus-visible:outline-2 focus-visible:outline-white">
                 示例行程
               </button>}
-              <button type="button" onClick={onRestore} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent">
+              <button type="button" onClick={onRestore} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-white/90 hover:underline focus-visible:outline-2 focus-visible:outline-white">
                 恢复备份
               </button>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </main>
   )
