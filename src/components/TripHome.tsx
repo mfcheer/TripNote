@@ -37,16 +37,16 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
         <picture className="pointer-events-none absolute inset-0 -z-20">
           <source
             media="(max-width: 767px) and (max-aspect-ratio: 4/5)"
-            srcSet={`${import.meta.env.BASE_URL}trip-home-daylight-portrait.webp`}
+            srcSet={`${import.meta.env.BASE_URL}trip-home-cinema-portrait.webp`}
           />
           <img
-            src={`${import.meta.env.BASE_URL}trip-home-daylight.webp`}
+            src={`${import.meta.env.BASE_URL}trip-home-cinema.webp`}
             alt=""
             fetchPriority="high"
             className="h-full w-full object-cover object-[58%_center] md:object-center"
           />
         </picture>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_26%,color-mix(in_srgb,var(--color-bg)_58%,transparent)_47%,color-mix(in_srgb,var(--color-bg)_52%,transparent)_65%,transparent_88%)] md:bg-linear-to-r md:from-bg/80 md:via-bg/20 md:to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_26%,color-mix(in_srgb,var(--color-bg)_40%,transparent)_47%,color-mix(in_srgb,var(--color-bg)_36%,transparent)_65%,transparent_88%)] md:bg-linear-to-r md:from-bg/80 md:via-bg/20 md:to-transparent" />
         <div className="mx-auto grid min-h-dvh max-w-[75rem] grid-rows-[auto_1fr] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] md:px-12 md:pt-10 md:pb-16">
           <header className="flex items-center gap-2.5">
             <LogoIcon size={32} />
