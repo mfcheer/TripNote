@@ -52,4 +52,10 @@
 - Visual findings: the first desktop pass sat too high, so the top inset and content width were increased; the revised capture was rechecked. The header, card and primary action regions show smaller system typography and tighter spacing as requested, with a 44px action height. The app's warm neutral and blue tokens, exact polar bear asset and short copy preserve the approved hierarchy. The footer fits the 390 × 844 viewport. No remaining blocking visual differences.
 - Function checks: new trip, resume, sample entry without displacing the real trip, settings backup focus, browser Back, and workspace reload. No browser console errors during the homepage checks.
 
+## Homepage route illustration
+
+- Approved source: generated mockup `exec-afdb7667-61bf-46a5-bf4d-edd9afbaaea7.png` (852 × 1846). Phone capture: `/tmp/tripnote-route-home-mobile.jpg` (390 × 844 CSS pixels at 1×). The normalized side-by-side is `/tmp/tripnote-route-home-comparison.png`. Desktop adaptation: `/tmp/tripnote-route-home-desktop.jpg` (1440 × 1024 at 1×).
+- The full-view comparison and the readable brand, artwork and card regions preserve the approved hierarchy: real polar-bear mark, pale contour illustration, plain neutral background, one white card and one primary blue control. The existing system font is used at 18px for the trip title on mobile and 20px on desktop, 13px for metadata and secondary actions, and 14px for the 44px main button. The route artwork is extracted from the source and composited with transparency; desktop places it beside the card as agreed. Trip dates reflect the test trip. No actionable visual differences.
+- Checked first-visit creation entry, resume, sample navigation, Back, and focus on backup settings in the local browser. No console errors reported during the checks.
+
 final result: passed
