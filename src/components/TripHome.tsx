@@ -34,12 +34,18 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
   return (
     <main className="h-full overflow-y-auto bg-bg text-text">
       <div className="relative isolate min-h-full">
-        <img
-          src={`${import.meta.env.BASE_URL}trip-home-daylight.webp`}
-          alt=""
-          fetchPriority="high"
-          className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[58%_center] md:object-center"
-        />
+        <picture className="pointer-events-none absolute inset-0 -z-20">
+          <source
+            media="(max-width: 767px) and (max-aspect-ratio: 4/5)"
+            srcSet={`${import.meta.env.BASE_URL}trip-home-daylight-portrait.webp`}
+          />
+          <img
+            src={`${import.meta.env.BASE_URL}trip-home-daylight.webp`}
+            alt=""
+            fetchPriority="high"
+            className="h-full w-full object-cover object-[58%_center] md:object-center"
+          />
+        </picture>
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_26%,color-mix(in_srgb,var(--color-bg)_58%,transparent)_47%,color-mix(in_srgb,var(--color-bg)_52%,transparent)_65%,transparent_88%)] md:bg-linear-to-r md:from-bg/80 md:via-bg/20 md:to-transparent" />
         <div className="mx-auto grid min-h-dvh max-w-[75rem] grid-rows-[auto_1fr] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] md:px-12 md:pt-10 md:pb-16">
           <header className="flex items-center gap-2.5">
@@ -53,14 +59,14 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
             {recentTrip && <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
               {tripDateRange(recentTrip)} · {recentTrip.days.length} 天
             </p>}
-            <button type="button" onClick={() => recentTrip ? onContinue(recentTrip.id) : onStart()} className="mt-[22px] min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action">
+            <button type="button" onClick={() => recentTrip ? onContinue(recentTrip.id) : onStart()} className="mt-5 min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action md:max-w-64">
               {recentTrip ? '继续规划' : '开始规划'}
             </button>
-            <div className="mt-1.5 -ml-1 flex flex-wrap gap-x-5">
-              {example && <button type="button" onClick={() => onContinue(example.id)} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
+            <div className="mt-1 flex flex-wrap justify-center gap-x-2 md:-ml-2.5 md:justify-start">
+              {example && <button type="button" onClick={() => onContinue(example.id)} className="min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
                 示例行程
               </button>}
-              <button type="button" onClick={onRestore} className="min-h-11 rounded-lg px-1 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
+              <button type="button" onClick={onRestore} className="min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
                 恢复备份
               </button>
             </div>
