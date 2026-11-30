@@ -40,13 +40,13 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
           fetchPriority="high"
           className="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[56%_center] md:object-center"
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,21,27,.76),transparent_24%,transparent_38%,rgba(10,21,27,.82)_71%,rgba(10,21,27,.94))] md:bg-[linear-gradient(90deg,rgba(10,21,27,.9),rgba(10,21,27,.76)_29%,rgba(10,21,27,.25)_59%,transparent_84%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,21,27,.76),transparent_24%,rgba(10,21,27,.56)_43%,rgba(10,21,27,.68)_65%,rgba(10,21,27,.62))] md:bg-[linear-gradient(90deg,rgba(10,21,27,.9),rgba(10,21,27,.76)_29%,rgba(10,21,27,.25)_59%,transparent_84%)]" />
         <div className="mx-auto grid min-h-dvh max-w-[75rem] grid-rows-[auto_1fr] px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.25rem))] md:px-12 md:pt-10 md:pb-16">
           <header className="flex items-center gap-2.5">
             <LogoIcon size={32} />
             <span className="text-[17px] font-semibold tracking-tight">TripNote</span>
           </header>
-          <section aria-labelledby="trip-home-title" className="mt-12 w-full min-w-0 max-w-[23rem] self-end md:self-center">
+          <section aria-labelledby="trip-home-title" className="mt-6 w-full min-w-0 max-w-[23rem] self-center md:mt-12">
             <h1 id="trip-home-title" className="text-[23px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[28px]">
               {recentTrip?.name ?? '开始一趟旅行'}
             </h1>
