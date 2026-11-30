@@ -44,4 +44,12 @@
 - [x] Allow an immediate undo after scheduling.
 - [x] Verify the primary flow on a 390px mobile viewport.
 
+## TripNote homepage
+
+- Source visuals: generated mockups `exec-bfe49485-af7c-4ce3-b683-4c3c65e29599.png` (mobile, 852 × 1846) and `exec-25d61d17-6b14-48ca-9064-386e46e0cdff.png` (desktop, 1487 × 1058).
+- Implementation captures: `/tmp/tripnote-home-mobile-qa.jpg` (390 × 844) and `/tmp/tripnote-home-desktop-qa.jpg` (1440 × 1024), both at the matching CSS viewport and 1× output. References were scaled to fit without distortion and viewed beside the captures in `/tmp/tripnote-home-mobile-compare.png` and `/tmp/tripnote-home-desktop-compare.png`.
+- State: returning visitor with a locally created test trip. The name and date reflect that trip's saved data. The first-visit action was also checked in a fresh browser origin.
+- Visual findings: the first desktop pass sat too high, so the top inset and content width were increased; the revised capture was rechecked. The header, card and primary action regions show smaller system typography and tighter spacing as requested, with a 44px action height. The app's warm neutral and blue tokens, exact polar bear asset and short copy preserve the approved hierarchy. The footer fits the 390 × 844 viewport. No remaining blocking visual differences.
+- Function checks: new trip, resume, sample entry without displacing the real trip, settings backup focus, browser Back, and workspace reload. No browser console errors during the homepage checks.
+
 final result: passed

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTripStore } from '../store'
 import { useConfirmStore } from './confirmStore'
 import { useToastStore } from './toastStore'
@@ -23,10 +23,12 @@ export default function SettingsView({
   canInstall = false,
   onInstall,
   embedded = false,
+  focusBackup = false,
 }: {
   canInstall?: boolean
   onInstall?: () => void
   embedded?: boolean
+  focusBackup?: boolean
 }) {
   const {
     trips,
@@ -58,6 +60,13 @@ export default function SettingsView({
   const [writeStatus, setWriteStatus] = useState(getBackupWriteStatus)
   const [isIos] = useState(() => /iPad|iPhone|iPod/.test(navigator.userAgent))
   const [isStandalone] = useState(() => window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
+  const backupSection = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (!focusBackup) return
+    backupSection.current?.focus({ preventScroll: true })
+    backupSection.current?.scrollIntoView({ block: 'start' })
+  }, [focusBackup])
 
   const backupData: BackupData = { trips, deletedTrips, activeTripId, mapRouteMode, amapJsKey, mapDisplayProvider, agentServiceUrl, agentAccessToken }
 
@@ -81,7 +90,9 @@ export default function SettingsView({
 
   async function copyAccessLink() {
     try {
-      await navigator.clipboard.writeText(window.location.href)
+      const url = new URL(window.location.href)
+      url.hash = ''
+      await navigator.clipboard.writeText(url.href)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
@@ -295,7 +306,7 @@ export default function SettingsView({
         </section>
 
         {/* 数据管理 */}
-        <section className="py-5 sm:py-5">
+        <section ref={backupSection} tabIndex={-1} aria-label="数据管理" className="py-5 outline-none sm:py-5">
           <div className="mb-1 text-[14px] font-semibold">数据管理</div>
           <p className="mb-3 max-w-[610px] text-xs leading-relaxed text-text-muted">
             数据保存在本地浏览器中，备份包含全部行程与个性化配置

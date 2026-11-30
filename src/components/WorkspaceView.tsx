@@ -385,7 +385,7 @@ function getMinMapWidth(libWidth: number, winWidth?: number) {
   return Math.max(300, Math.min(360, Math.round(available * 0.25)))
 }
 
-export default function WorkspaceView({ onExport, exporting, onOpenFullMap, onOpenAgent, mapNarrativePreview = true }: { onExport: () => void; exporting: boolean; onOpenFullMap: () => void; onOpenAgent: () => void; mapNarrativePreview?: boolean }) {
+export default function WorkspaceView({ onExport, exporting, onOpenFullMap, onOpenAgent, onGoHome, mapNarrativePreview = true }: { onExport: () => void; exporting: boolean; onOpenFullMap: () => void; onOpenAgent: () => void; onGoHome: () => void; mapNarrativePreview?: boolean }) {
   const trip = useActiveTrip()
   const { trips, deletedTrips, activeTripId, switchTrip, createTrip, deleteTrip, scheduleWishPlace, activeDayId, setActiveDay } = useTripStore()
   const askConfirm = useConfirmStore((state) => state.ask)
@@ -536,8 +536,10 @@ export default function WorkspaceView({ onExport, exporting, onOpenFullMap, onOp
 
   return <div className={`workspace-root flex h-full min-w-0 flex-col bg-bg ${mapNarrativePreview ? 'map-narrative-preview' : ''}`} style={{ '--workspace-library-width': `${libraryWidth}px`, '--workspace-map-width': `${mapWidth}px` } as CSSProperties}>
     <header className="workspace-header trip-identity-header relative z-[1000] flex h-[68px] shrink-0 items-center gap-3 px-6">
-      <LogoIcon size={28} className="shrink-0 shadow-card" alt="TripNote" />
-      <span className="shrink-0 text-sm font-semibold tracking-[-0.025em] text-text">TripNote</span>
+      <button type="button" onClick={onGoHome} className="flex min-h-11 shrink-0 items-center gap-3 rounded-lg text-sm font-semibold tracking-[-0.025em] text-text focus-visible:outline-2 focus-visible:outline-accent" aria-label="返回 TripNote 首页" title="返回首页">
+        <LogoIcon size={28} className="shrink-0 shadow-card" />
+        TripNote
+      </button>
       <span className="h-4 w-px shrink-0 bg-border/80" aria-hidden="true" />
       <div className="relative min-w-0">
         <button aria-label={`切换旅行：${trip.name}`} aria-expanded={tripMenuOpen} aria-controls="workspace-trip-menu" onClick={() => setTripMenuOpen((open) => !open)} className="flex max-w-[380px] items-center gap-2 rounded-xl px-2 py-1.5 text-left hover:bg-surface">

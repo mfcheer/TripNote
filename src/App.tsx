@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import Sidebar, { MobileHeader } from './components/Sidebar'
+import Sidebar, { CreateTripDialog, MobileHeader } from './components/Sidebar'
+import TripHome, { isOriginalExample, LAST_PERSONAL_TRIP_KEY } from './components/TripHome'
 import MapView from './components/MapView'
 import ArrangeView from './components/ArrangeView'
 import WorkspaceView from './components/WorkspaceView'
@@ -29,12 +30,63 @@ interface BeforeInstallPromptEvent extends Event {
 export default function App() {
   const { view, planTab, setPlanTab } = useTripStore()
   const trip = useActiveTrip()
+  const [inWorkspace, setInWorkspace] = useState(() => window.location.hash === '#workspace')
+  const [createFromHome, setCreateFromHome] = useState(false)
+  const [restoreFromHome, setRestoreFromHome] = useState(false)
   // 兼容旧版遗留的 places / map / budget 标签：平板只保留行程与编排两个明确视图。
   const visiblePlanTab = planTab === 'arrange' ? 'arrange' : 'timeline'
   const [exportingImage, setExportingImage] = useState(false)
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [fullScreenMapDayId, setFullScreenMapDayId] = useState<string | null>(() => planTab === 'map' ? 'all' : null)
   const [agentPlannerOpen, setAgentPlannerOpen] = useState(false)
+
+  useEffect(() => {
+    if (localStorage.getItem(LAST_PERSONAL_TRIP_KEY) !== trip.id && !isOriginalExample(trip)) {
+      localStorage.setItem(LAST_PERSONAL_TRIP_KEY, trip.id)
+    }
+  }, [trip])
+
+  useEffect(() => {
+    function syncPage() {
+      const workspace = window.location.hash === '#workspace'
+      setInWorkspace(workspace)
+      if (!workspace) {
+        setCreateFromHome(false)
+        setRestoreFromHome(false)
+        setFullScreenMapDayId(null)
+        setAgentPlannerOpen(false)
+      }
+    }
+    window.addEventListener('popstate', syncPage)
+    window.addEventListener('hashchange', syncPage)
+    return () => {
+      window.removeEventListener('popstate', syncPage)
+      window.removeEventListener('hashchange', syncPage)
+    }
+  }, [])
+
+  function goHome() {
+    const url = new URL(window.location.href)
+    url.hash = ''
+    window.history.pushState(null, '', url)
+    setCreateFromHome(false)
+    setRestoreFromHome(false)
+    setFullScreenMapDayId(null)
+    setAgentPlannerOpen(false)
+    setInWorkspace(false)
+  }
+
+  function enterWorkspace(action: 'continue' | 'create' | 'restore', tripId?: string) {
+    const store = useTripStore.getState()
+    if (tripId && tripId !== store.activeTripId) store.switchTrip(tripId)
+    store.setView(action === 'restore' ? 'settings' : 'plan')
+    if (action !== 'restore') store.setPlanTab('timeline')
+    setCreateFromHome(action === 'create')
+    setRestoreFromHome(action === 'restore')
+    setFullScreenMapDayId(null)
+    window.history.pushState(null, '', '#workspace')
+    setInWorkspace(true)
+  }
 
   useEffect(() => {
     function onBeforeInstallPrompt(event: Event) {
@@ -117,17 +169,22 @@ export default function App() {
     if (choice.outcome === 'dismissed') setInstallPrompt(null)
   }
 
+  if (!inWorkspace) {
+    return <TripHome onStart={() => enterWorkspace('create')} onContinue={(tripId) => enterWorkspace('continue', tripId)} onRestore={() => enterWorkspace('restore')} />
+  }
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-bg">
       <div className="flex h-full w-full overflow-hidden" aria-hidden={fullScreenMapDayId ? true : undefined} inert={fullScreenMapDayId ? true : undefined}>
-      {view !== 'plan' && <Sidebar />}
+      {view !== 'plan' && <Sidebar onGoHome={goHome} />}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <MobileHeader onExport={downloadImage} exporting={exportingImage} onOpenAgent={() => setAgentPlannerOpen(true)} />
+        <MobileHeader onExport={downloadImage} exporting={exportingImage} onOpenAgent={() => setAgentPlannerOpen(true)} onGoHome={goHome} />
         {view === 'plan' && (
           <>
             {/* 平板采用双栏编排与连续行程两个明确视图，避免标签切换后内容无变化。 */}
             <div className="trip-topbar hidden h-[52px] shrink-0 items-end justify-between px-7 md:flex lg:hidden">
               <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto">
+                <button type="button" onClick={goHome} className="shrink-0 rounded-lg px-3 py-2 text-sm text-text-muted hover:bg-surface">首页</button>
                 {PLAN_TABS.map(({ key, label, Icon }) => {
                   const active = visiblePlanTab === key
                   return (
@@ -164,7 +221,7 @@ export default function App() {
               </div>
             </div>
             <div className="hidden min-h-0 min-w-0 flex-1 overflow-hidden lg:block">
-              <WorkspaceView onExport={downloadImage} exporting={exportingImage} onOpenFullMap={() => setFullScreenMapDayId('all')} onOpenAgent={() => setAgentPlannerOpen(true)} />
+              <WorkspaceView onExport={downloadImage} exporting={exportingImage} onOpenFullMap={() => setFullScreenMapDayId('all')} onOpenAgent={() => setAgentPlannerOpen(true)} onGoHome={goHome} />
             </div>
             <div className="min-h-0 min-w-0 flex-1 overflow-hidden lg:hidden">
               {visiblePlanTab === 'timeline' && (
@@ -178,7 +235,7 @@ export default function App() {
         )}
         {view === 'settings' && (
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <SettingsView canInstall={!!installPrompt} onInstall={installApp} />
+            <SettingsView canInstall={!!installPrompt} onInstall={installApp} focusBackup={restoreFromHome} />
           </div>
         )}
       </main>
@@ -207,6 +264,7 @@ export default function App() {
         </section>
       )}
       {agentPlannerOpen && <AgentPlannerDialog onClose={() => setAgentPlannerOpen(false)} onOpenSettings={() => { setAgentPlannerOpen(false); useTripStore.getState().setView('settings') }} />}
+      {createFromHome && <CreateTripDialog onClose={() => setCreateFromHome(false)} />}
       <ConfirmDialog />
       <Toast />
       <NavigationModal />

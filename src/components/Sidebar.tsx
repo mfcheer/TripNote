@@ -43,7 +43,7 @@ function formatMovement(meters: number) {
   return `${Math.round(meters)} m`
 }
 
-function CreateTripDialog({ onClose }: { onClose: () => void }) {
+export function CreateTripDialog({ onClose }: { onClose: () => void }) {
   const createTrip = useTripStore((s) => s.createTrip)
   const today = new Date().toISOString().slice(0, 10)
   const [name, setName] = useState('')
@@ -288,14 +288,14 @@ function TripSwitcher({ compact = false }: { compact?: boolean }) {
   )
 }
 
-export function MobileHeader({ onExport, exporting, onOpenAgent }: { onExport: () => void; exporting: boolean; onOpenAgent: () => void }) {
+export function MobileHeader({ onExport, exporting, onOpenAgent, onGoHome }: { onExport: () => void; exporting: boolean; onOpenAgent: () => void; onGoHome: () => void }) {
   const { view, setView } = useTripStore()
 
   return (
     <header className="trip-topbar mobile-safe-top relative z-[900] flex shrink-0 items-center gap-1.5 px-3 pb-2 backdrop-blur md:hidden">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full" aria-label="TripNote">
+      <button type="button" onClick={onGoHome} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-accent" aria-label="返回 TripNote 首页" title="返回首页">
         <LogoIcon size={36} />
-      </div>
+      </button>
       <TripSwitcher compact />
       <button
         onClick={onOpenAgent}
@@ -326,7 +326,7 @@ export function MobileHeader({ onExport, exporting, onOpenAgent }: { onExport: (
   )
 }
 
-export default function Sidebar() {
+export default function Sidebar({ onGoHome }: { onGoHome: () => void }) {
   const { view, setView, planTab, setPlanTab, activeDayId, setActiveDay, selectActivity, scheduleWishPlace, addDay, copyDay } =
     useTripStore()
   const trip = useActiveTrip()
@@ -387,7 +387,7 @@ export default function Sidebar() {
   return (
     <aside style={{ width: sidebarWidth }} className={`app-sidebar relative hidden h-full shrink-0 flex-col transition-[width] ${isResizing ? 'duration-0' : 'duration-200'} md:flex`}>
       {/* Logo */}
-      <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
+      <button type="button" onClick={onGoHome} className="flex items-center gap-2.5 px-5 pt-5 pb-4 text-left focus-visible:outline-2 focus-visible:outline-accent" aria-label="返回 TripNote 首页" title="返回首页">
         <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full">
           <LogoIcon size={40} />
         </div>
@@ -395,7 +395,7 @@ export default function Sidebar() {
           <div className="text-base font-semibold leading-tight tracking-[-0.02em]">TripNote</div>
           <div className="mt-1 text-xs font-medium leading-tight tracking-[0.16em] text-text-faint">TRAVEL PLANNER</div>
         </div>
-      </div>
+      </button>
 
       {/* 旅程切换 */}
       <TripSwitcher />
