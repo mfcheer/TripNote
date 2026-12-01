@@ -3,7 +3,6 @@ import { useTripStore } from '../store'
 import type { Trip } from '../types'
 import { tripDateRange } from '../utils/tripPresentation'
 import { ChevronRightIcon, LogoIcon } from './Icons'
-import TripHomeRoute from './TripHomeRoute'
 
 // A modified example is a personal trip; it must remain available as the resume target.
 export const LAST_PERSONAL_TRIP_KEY = 'tripnote-last-personal-trip'
@@ -18,6 +17,21 @@ export function isOriginalExample(trip: Trip) {
   return stableJson(trip) === stableJson(seedTrip)
 }
 
+function representativeStops(trip: Trip) {
+  const places = trip.days
+    .map((day) => day.place.trim())
+    .filter((place) => place && place !== '待定' && place !== '待定地点')
+    .filter((place, index, all) => index === 0 || place !== all[index - 1])
+  if (places.length <= 4) return places
+
+  // Keep the start and finish (including a return to the starting city).
+  const last = places.length - 1
+  return [places[0], places[Math.round(last / 3)], places[Math.round(last * 2 / 3)], places[last]]
+}
+
+const mainActionClass = 'min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action'
+const secondaryActionClass = 'min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action'
+
 export default function TripHome({ onStart, onContinue, onRestore }: {
   onStart: () => void
   onContinue: (tripId: string) => void
@@ -31,6 +45,7 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
   const recentTrip = userTrips.find((trip) => trip.id === activeTripId)
     ?? userTrips.find((trip) => trip.id === lastPersonalTripId)
     ?? userTrips.at(-1)
+  const stops = recentTrip ? representativeStops(recentTrip) : []
 
   return (
     <main className="h-full overflow-y-auto bg-[#fcfdfe] text-text">
@@ -39,25 +54,42 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
             <LogoIcon size={32} />
             <span className="text-[17px] font-semibold tracking-tight">TripNote</span>
           </header>
-          <section aria-labelledby="trip-home-title" className={`mx-auto grid w-full min-w-0 max-w-[27rem] self-start md:mt-8 md:max-w-[54rem] md:grid-cols-[minmax(0,.8fr)_minmax(0,1fr)] md:items-center md:gap-x-12 md:gap-y-5 md:self-center ${recentTrip ? 'mt-[clamp(2.5rem,12dvh,7rem)] gap-y-4' : 'mt-[clamp(2.5rem,14dvh,8rem)] gap-y-6'}`}>
-            <div className="min-w-0 md:col-start-1">
-              {recentTrip && <p className="mb-2 text-[13px] font-medium text-text-muted">最近的旅行</p>}
-              <h1 id="trip-home-title" className="text-[24px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[28px]">
-                {recentTrip?.name ?? '开始一趟旅行'}
-              </h1>
-              {recentTrip && <p className="mt-1.5 text-sm leading-relaxed text-text-muted">
-                {tripDateRange(recentTrip)} · {recentTrip.days.length} 天
-              </p>}
-            </div>
-            {recentTrip && (
-              <div className="empty:hidden md:col-start-2 md:row-span-3 md:row-start-1">
-                <TripHomeRoute trip={recentTrip} />
+          {recentTrip ? (
+            <section aria-labelledby="trip-home-title" className="mx-auto mt-[clamp(2.5rem,12dvh,7rem)] w-full min-w-0 max-w-[30rem] self-start md:mt-8 md:max-w-[34rem] md:self-center">
+              <div className="rounded-[24px] border border-white/90 bg-white/85 p-5 shadow-[0_12px_36px_-24px_#2a57745c] sm:p-8">
+                <p className="text-[13px] font-medium text-text-muted">最近的旅行</p>
+                <h1 id="trip-home-title" className="mt-2 text-[24px] leading-snug font-semibold tracking-tight [overflow-wrap:anywhere] md:text-[30px]">{recentTrip.name}</h1>
+                <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{tripDateRange(recentTrip)} · {recentTrip.days.length} 天</p>
+                {stops.length > 0 && (
+                  <p className="mt-5 truncate border-t border-border pt-3.5 text-[13px] leading-relaxed text-text-muted" title={stops.join(' → ')}>
+                    {stops.map((stop, index) => (
+                      <span key={index}>
+                        {index > 0 && <span className="mx-1.5 text-text-faint" aria-hidden="true">→</span>}
+                        {index > 0 && <span className="sr-only">，</span>}{stop}
+                      </span>
+                    ))}
+                  </p>
+                )}
+                <button type="button" onClick={() => onContinue(recentTrip.id)} className={`${mainActionClass} mt-6 sm:w-auto sm:min-w-40`}>
+                  继续规划
+                </button>
               </div>
-            )}
-            <button type="button" onClick={() => recentTrip ? onContinue(recentTrip.id) : onStart()} className="min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action md:col-start-1 md:max-w-64">
-              {recentTrip ? '继续规划' : '开始规划'}
+              <div className="mt-2 flex flex-wrap justify-center gap-x-2">
+                {example && <button type="button" onClick={() => onContinue(example.id)} className={secondaryActionClass}>示例行程</button>}
+                <button type="button" onClick={onRestore} className={secondaryActionClass}>恢复备份</button>
+              </div>
+            </section>
+          ) : (
+          <section aria-labelledby="trip-home-title" className="mx-auto mt-[clamp(2.5rem,14dvh,8rem)] grid w-full min-w-0 max-w-[27rem] gap-y-6 self-start md:mt-8 md:max-w-[54rem] md:grid-cols-[minmax(0,.8fr)_minmax(0,1fr)] md:items-center md:gap-x-12 md:gap-y-5 md:self-center">
+            <div className="min-w-0 md:col-start-1">
+              <h1 id="trip-home-title" className="text-[24px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[28px]">
+                开始一趟旅行
+              </h1>
+            </div>
+            <button type="button" onClick={onStart} className={`${mainActionClass} md:col-start-1 md:max-w-64`}>
+              开始规划
             </button>
-            {!recentTrip && example && (
+            {example && (
               <div className="mt-4 min-w-0 md:col-start-2 md:row-span-3 md:row-start-1 md:mt-0">
                 <p className="mb-3 text-[13px] font-medium text-text-muted">也可以先看示例</p>
                 <button
@@ -81,14 +113,12 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
               </div>
             )}
             <div className="-mt-1 flex flex-wrap justify-center gap-x-2 md:col-start-1 md:-ml-2.5 md:justify-start">
-              {recentTrip && example && <button type="button" onClick={() => onContinue(example.id)} className="min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
-                示例行程
-              </button>}
-              <button type="button" onClick={onRestore} className="min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action">
+              <button type="button" onClick={onRestore} className={secondaryActionClass}>
                 恢复备份
               </button>
             </div>
           </section>
+          )}
         </div>
     </main>
   )
