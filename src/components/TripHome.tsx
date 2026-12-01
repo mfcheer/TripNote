@@ -32,6 +32,32 @@ function representativeStops(trip: Trip) {
 const mainActionClass = 'min-h-11 w-full rounded-xl bg-action px-5 py-2 text-[15px] font-semibold text-white transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action'
 const secondaryActionClass = 'min-h-11 rounded-lg px-2.5 text-[13px] font-medium text-text-muted hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-action'
 
+function HomeTripCard({ trip, actionLabel, onOpen }: { trip: Trip; actionLabel: string; onOpen: () => void }) {
+  const plannedDays = tripPlannedDayCount(trip)
+  const stops = plannedDays ? representativeStops(trip) : []
+
+  return (
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-[14px] border border-border bg-white px-4 py-3.5 text-left transition-colors hover:border-action/35 hover:bg-surface active:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action md:px-5 md:py-4">
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[18px]">{trip.name}</span>
+        <span className="mt-1 block text-[13px] leading-5 text-text-muted">
+          <span className="inline-block">{tripDateRange(trip, 'month-day')} · {trip.days.length} 天</span>{' '}
+          <span className="inline-block">· {plannedDays ? `${plannedDays} 天已安排` : '还没安排行程'}</span>
+        </span>
+        {stops.length > 0 && (
+          <span className="mt-1 block truncate text-[13px] leading-5 text-text-muted" title={stops.join(' → ')}>
+            {stops.join(' → ')}
+          </span>
+        )}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        <span className="sr-only text-[13px] font-medium text-text-muted md:not-sr-only">{actionLabel}</span>
+        <ChevronRightIcon size={16} aria-hidden="true" className="text-text-muted" />
+      </span>
+    </button>
+  )
+}
+
 export default function TripHome({ onStart, onContinue, onRestore }: {
   onStart: () => void
   onContinue: (tripId: string) => void
@@ -45,8 +71,6 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
   const recentTrip = userTrips.find((trip) => trip.id === activeTripId)
     ?? userTrips.find((trip) => trip.id === lastPersonalTripId)
     ?? userTrips.at(-1)
-  const plannedDays = recentTrip ? tripPlannedDayCount(recentTrip) : 0
-  const stops = recentTrip && plannedDays ? representativeStops(recentTrip) : []
 
   return (
     <main className="h-full overflow-y-auto bg-[#fcfdfe] text-text">
@@ -58,24 +82,7 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
           {recentTrip ? (
             <section aria-labelledby="trip-home-title" className="mx-auto mt-[clamp(2.5rem,12dvh,7rem)] w-full min-w-0 max-w-[30rem] self-start md:mt-8 md:max-w-[34rem] md:self-center">
               <h1 id="trip-home-title" className="mb-3.5 text-[16px] leading-snug font-medium">最近的旅行</h1>
-              <button type="button" onClick={() => onContinue(recentTrip.id)} className="flex w-full items-center gap-3 rounded-[14px] border border-border bg-white px-4 py-3.5 text-left transition-colors hover:border-action/35 hover:bg-surface active:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action md:px-5 md:py-4">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[18px]">{recentTrip.name}</span>
-                  <span className="mt-1 block text-[13px] leading-5 text-text-muted">
-                    <span className="inline-block">{tripDateRange(recentTrip, 'month-day')} · {recentTrip.days.length} 天</span>{' '}
-                    <span className="inline-block">· {plannedDays ? `${plannedDays} 天已安排` : '还没安排行程'}</span>
-                  </span>
-                  {stops.length > 0 && (
-                    <span className="mt-1 block truncate text-[13px] leading-5 text-text-muted" title={stops.join(' → ')}>
-                      {stops.join(' → ')}
-                    </span>
-                  )}
-                </span>
-                <span className="flex shrink-0 items-center gap-1">
-                  <span className="sr-only text-[13px] font-medium text-text-muted md:not-sr-only">继续规划</span>
-                  <ChevronRightIcon size={16} aria-hidden="true" className="text-text-muted" />
-                </span>
-              </button>
+              <HomeTripCard trip={recentTrip} actionLabel="继续规划" onOpen={() => onContinue(recentTrip.id)} />
               <div className="mt-3 flex flex-wrap justify-center gap-x-2">
                 {example && <button type="button" onClick={() => onContinue(example.id)} className={secondaryActionClass}>示例行程</button>}
                 <button type="button" onClick={onRestore} className={secondaryActionClass}>恢复备份</button>
@@ -93,25 +100,8 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
             </button>
             {example && (
               <div className="mt-4 min-w-0 md:col-start-2 md:row-span-3 md:row-start-1 md:mt-0">
-                <p className="mb-3 text-[13px] font-medium text-text-muted">也可以先看示例</p>
-                <button
-                  type="button"
-                  onClick={() => onContinue(example.id)}
-                  className="flex w-full items-center gap-3.5 rounded-xl border border-border bg-white p-2.5 text-left transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action"
-                >
-                  <img
-                    src={`${import.meta.env.BASE_URL}trip-home-northeast-example.webp`}
-                    alt=""
-                    width={76}
-                    height={76}
-                    className="size-[76px] shrink-0 rounded-[10px] object-cover"
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{example.name}</span>
-                    <span className="mt-1 block text-[13px] text-text-muted">{example.days.length} 天</span>
-                  </span>
-                  <ChevronRightIcon size={17} aria-hidden="true" className="shrink-0 text-text-faint" />
-                </button>
+                <p className="mb-3.5 text-[16px] leading-snug font-medium">也可以先看示例</p>
+                <HomeTripCard trip={example} actionLabel="查看示例" onOpen={() => onContinue(example.id)} />
               </div>
             )}
             <div className="-mt-1 flex flex-wrap justify-center gap-x-2 md:col-start-1 md:-ml-2.5 md:justify-start">
