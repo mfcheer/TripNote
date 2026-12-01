@@ -1,7 +1,7 @@
 import { seedTrip } from '../data/seed'
 import { useTripStore } from '../store'
 import type { Trip } from '../types'
-import { tripDateRange } from '../utils/tripPresentation'
+import { tripDateRange, tripPlannedDayCount } from '../utils/tripPresentation'
 import { ChevronRightIcon, LogoIcon } from './Icons'
 
 // A modified example is a personal trip; it must remain available as the resume target.
@@ -45,7 +45,8 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
   const recentTrip = userTrips.find((trip) => trip.id === activeTripId)
     ?? userTrips.find((trip) => trip.id === lastPersonalTripId)
     ?? userTrips.at(-1)
-  const stops = recentTrip ? representativeStops(recentTrip) : []
+  const plannedDays = recentTrip ? tripPlannedDayCount(recentTrip) : 0
+  const stops = recentTrip && plannedDays ? representativeStops(recentTrip) : []
 
   return (
     <main className="h-full overflow-y-auto bg-[#fcfdfe] text-text">
@@ -56,25 +57,26 @@ export default function TripHome({ onStart, onContinue, onRestore }: {
           </header>
           {recentTrip ? (
             <section aria-labelledby="trip-home-title" className="mx-auto mt-[clamp(2.5rem,12dvh,7rem)] w-full min-w-0 max-w-[30rem] self-start md:mt-8 md:max-w-[34rem] md:self-center">
-              <div className="rounded-[24px] border border-white/90 bg-white/85 p-5 shadow-[0_12px_36px_-24px_#2a57745c] sm:p-8">
-                <p className="text-[13px] font-medium text-text-muted">最近的旅行</p>
-                <h1 id="trip-home-title" className="mt-2 text-[24px] leading-snug font-semibold tracking-tight [overflow-wrap:anywhere] md:text-[30px]">{recentTrip.name}</h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-text-muted">{tripDateRange(recentTrip)} · {recentTrip.days.length} 天</p>
-                {stops.length > 0 && (
-                  <p className="mt-5 truncate border-t border-border pt-3.5 text-[13px] leading-relaxed text-text-muted" title={stops.join(' → ')}>
-                    {stops.map((stop, index) => (
-                      <span key={index}>
-                        {index > 0 && <span className="mx-1.5 text-text-faint" aria-hidden="true">→</span>}
-                        {index > 0 && <span className="sr-only">，</span>}{stop}
-                      </span>
-                    ))}
-                  </p>
-                )}
-                <button type="button" onClick={() => onContinue(recentTrip.id)} className={`${mainActionClass} mt-6 sm:w-auto sm:min-w-40`}>
-                  继续规划
-                </button>
-              </div>
-              <div className="mt-2 flex flex-wrap justify-center gap-x-2">
+              <h1 id="trip-home-title" className="mb-3.5 text-[16px] leading-snug font-medium">最近的旅行</h1>
+              <button type="button" onClick={() => onContinue(recentTrip.id)} className="flex w-full items-center gap-3 rounded-[14px] border border-border bg-white px-4 py-3.5 text-left transition-colors hover:border-action/35 hover:bg-surface active:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-action md:px-5 md:py-4">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[17px] leading-snug font-semibold [overflow-wrap:anywhere] md:text-[18px]">{recentTrip.name}</span>
+                  <span className="mt-1 block text-[13px] leading-5 text-text-muted">
+                    <span className="inline-block">{tripDateRange(recentTrip, 'month-day')} · {recentTrip.days.length} 天</span>{' '}
+                    <span className="inline-block">· {plannedDays ? `${plannedDays} 天已安排` : '还没安排行程'}</span>
+                  </span>
+                  {stops.length > 0 && (
+                    <span className="mt-1 block truncate text-[13px] leading-5 text-text-muted" title={stops.join(' → ')}>
+                      {stops.join(' → ')}
+                    </span>
+                  )}
+                </span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <span className="sr-only text-[13px] font-medium text-text-muted md:not-sr-only">继续规划</span>
+                  <ChevronRightIcon size={16} aria-hidden="true" className="text-text-muted" />
+                </span>
+              </button>
+              <div className="mt-3 flex flex-wrap justify-center gap-x-2">
                 {example && <button type="button" onClick={() => onContinue(example.id)} className={secondaryActionClass}>示例行程</button>}
                 <button type="button" onClick={onRestore} className={secondaryActionClass}>恢复备份</button>
               </div>
