@@ -124,8 +124,11 @@ export const activitiesByDay = (trip: Trip, dayId: string) =>
     .filter((a) => a.dayId === dayId)
     .sort((a, b) => a.time.localeCompare(b.time))
 
-function makeId(prefix: string) {
-  return `${prefix}-${crypto.randomUUID()}`
+export function makeId(prefix: string) {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID()}`
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
 function isDate(value?: string): value is string {

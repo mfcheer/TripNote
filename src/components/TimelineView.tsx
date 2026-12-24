@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { activitiesByDay, displayDate, nextActivityTime, useActiveTrip, useTripStore } from '../store'
+import { activitiesByDay, displayDate, makeId, nextActivityTime, useActiveTrip, useTripStore } from '../store'
 import { CalendarIcon, CarIcon, CATEGORY_ICONS, MapIcon, NavigateIcon, OverviewIcon, PinIcon, PlaneIcon, PlusIcon, TrainIcon, TrashIcon, WalkIcon, WalletIcon } from './Icons'
 import ActivityForm, { activityToFormValues } from './ActivityForm'
 import InlineActivityDetail from './ActivityDetail'
@@ -559,7 +559,7 @@ function AddActivityForm({ dayId, onDone, compact = false }: { dayId: string; on
         ? minutesToTime(timeToMinutes(time) + durationMinutes)
         : undefined,
       note: note.trim() || undefined,
-      costs: cost !== '' ? [{ id: `cost-${crypto.randomUUID()}`, amount: Number(cost) }] : [],
+      costs: cost !== '' ? [{ id: makeId('cost'), amount: Number(cost) }] : [],
     })
     selectActivity(id)
     useToastStore.getState().show(
