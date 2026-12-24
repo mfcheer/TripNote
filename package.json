@@ -4,10 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node server/dev.mjs",
+    "dev:api": "node --no-warnings server/index.mjs",
+    "dev:web": "vite",
     "build": "tsc -b && vite build",
+    "start": "node --no-warnings server/index.mjs --serve-static",
     "lint": "oxlint",
-    "preview": "vite preview",
+    "preview": "npm run start",
     "desktop:dev": "tauri dev",
     "desktop:app": "tauri build --bundles app",
     "desktop:build": "sh scripts/build-macos-dmg.sh"

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useTripStore } from '../store'
+import { retryRemoteSync, useTripStore } from '../store'
 import { useConfirmStore } from './confirmStore'
 import { useToastStore } from './toastStore'
 import {
@@ -47,6 +47,10 @@ export default function SettingsView({
     setAgentServiceUrl,
     agentAccessToken,
     setAgentAccessToken,
+    storageStatus,
+    storageError,
+    storageDbPath,
+    lastSyncedAt,
   } = useTripStore()
   const askConfirm = useConfirmStore((s) => s.ask)
   const info = useConfirmStore((s) => s.info)
@@ -309,8 +313,28 @@ export default function SettingsView({
         <section ref={backupSection} tabIndex={-1} aria-label="数据管理" className="py-5 outline-none sm:py-5">
           <div className="mb-1 text-[14px] font-semibold">数据管理</div>
           <p className="mb-3 max-w-[610px] text-xs leading-relaxed text-text-muted">
-            数据保存在本地浏览器中，备份包含全部行程与个性化配置
+            数据实时持久化保存在本地 SQLite 数据库（<code className="rounded bg-surface-2 px-1 py-0.5 text-[11px]">{storageDbPath || 'data/tripnote.db'}</code>），同一服务下的多设备访问自动共享数据；也可随时导出或恢复 JSON 完整备份
           </p>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface px-3.5 py-2.5 text-xs">
+            <span className={storageStatus === 'error' ? 'font-medium text-danger' : 'text-accent-hover'}>
+              {storageStatus === 'error'
+                ? `SQLite 同步异常：${storageError || '无法连接本地服务'}`
+                : storageStatus === 'saving'
+                  ? '正在写入本地 SQLite 数据库…'
+                  : lastSyncedAt
+                    ? `已连接本地 SQLite · 最近保存：${new Date(lastSyncedAt).toLocaleString('zh-CN', { hour12: false })}`
+                    : '已连接本地 SQLite 数据库'}
+            </span>
+            {storageStatus === 'error' && (
+              <button
+                type="button"
+                onClick={() => void retryRemoteSync()}
+                className="rounded-lg bg-action px-2.5 py-1 text-xs font-medium text-white hover:bg-action-hover"
+              >
+                重试连接
+              </button>
+            )}
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button
               onClick={saveBackupFile}
@@ -423,7 +447,7 @@ export default function SettingsView({
                 </button>
               </div>
               <p className="mt-1 text-xs text-text-faint">
-                密钥仅保存在本地浏览器，不上传云端
+                密钥保存在本地 SQLite 数据库，不上传第三方云端
               </p>
             </div>
 

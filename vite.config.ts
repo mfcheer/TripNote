@@ -8,10 +8,22 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   clearScreen: false,
   server: {
-    port: 5173,
+    host: true,
+    port: Number(process.env.PORT || 5173),
     strictPort: true,
-    watch: {
-      ignored: ['**/src-tauri/**'],
+    allowedHosts: ['.ts.net'],
+    proxy: {
+      '/api': {
+        target: `http://127.0.0.1:${process.env.API_PORT || '3002'}`,
+        changeOrigin: true,
+      },
     },
+    watch: {
+      ignored: ['**/src-tauri/**', '**/data/**'],
+    },
+  },
+  preview: {
+    host: true,
+    allowedHosts: ['.ts.net'],
   },
 })

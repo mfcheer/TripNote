@@ -1,9 +1,15 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 import type { Activity, AgentConversationTurn, AgentPlanDraft, Cost, DeletedTrip, Trip, TripDay, ViewKey, PlanTab, WishPlace } from './types'
 import type { ActivityFormValues } from './components/ActivityForm'
 import { seedTrip } from './data/seed'
 import type { BackupData } from './utils/localBackup'
+import {
+  fetchRemoteState,
+  markLegacyLocalStorageMigrated,
+  readLegacyLocalStorage,
+  replaceRemoteState,
+  type PersistedTripState,
+} from './utils/remoteStorage'
 
 export interface TripCreateInput {
   name?: string
@@ -85,6 +91,24 @@ interface TripState {
   reorderWishPlace: (placeId: string, targetPlaceId: string) => void
   scheduleWishPlace: (placeId: string, dayId: string, values: ActivityFormValues) => string | null
   cancelWishSchedule: (placeId: string, activityId: string) => void
+  // 本地 SQLite 同步状态
+  storageHydrated: boolean
+  storageStatus: 'loading' | 'ready' | 'saving' | 'error'
+  storageError: string | null
+  storageDbPath: string | null
+  lastSyncedAt: string | null
+  hydrateFromRemote: (
+    remote: PersistedTripState,
+    meta: { dbPath?: string | null; updatedAt?: string | null },
+  ) => void
+  setStorageMeta: (
+    patch: Partial<
+      Pick<
+        TripState,
+        'storageHydrated' | 'storageStatus' | 'storageError' | 'storageDbPath' | 'lastSyncedAt'
+      >
+    >,
+  ) => void
 }
 
 // 当前激活旅程（各视图统一从这里取数据）
@@ -364,9 +388,7 @@ export function displayDate(dateStr: string): string {
   return `${d.getMonth() + 1}月${d.getDate()}日 ${week}`
 }
 
-export const useTripStore = create<TripState>()(
-  persist(
-    (set, get) => ({
+export const useTripStore = create<TripState>()((set, get) => ({
       trips: [seedTrip],
       deletedTrips: [],
       activeTripId: seedTrip.id,
@@ -381,6 +403,44 @@ export const useTripStore = create<TripState>()(
       agentServiceUrl: '',
       agentAccessToken: '',
       agentConversations: {},
+      storageHydrated: false,
+      storageStatus: 'loading',
+      storageError: null,
+      storageDbPath: null,
+      lastSyncedAt: null,
+      hydrateFromRemote: (remote, meta) =>
+        set((s) => {
+          const migrated = migratePersistedState(remote, 14)
+          const trips = Array.isArray(migrated.trips) && migrated.trips.length > 0 ? migrated.trips : [seedTrip]
+          const activeTrip =
+            trips.find((t) => t.id === migrated.activeTripId) ??
+            trips.find((t) => t.id === s.activeTripId) ??
+            trips[0]
+          const activeDayId = activeTrip.days.some((d) => d.id === s.activeDayId)
+            ? s.activeDayId
+            : activeTrip.days[0]?.id ?? ''
+          return {
+            trips,
+            deletedTrips: Array.isArray(migrated.deletedTrips) ? migrated.deletedTrips : [],
+            activeTripId: activeTrip.id,
+            activeDayId,
+            amapJsKey: typeof migrated.amapJsKey === 'string' ? migrated.amapJsKey : '',
+            mapDisplayProvider: migrated.mapDisplayProvider === 'amap' ? 'amap' : 'osm',
+            mapRouteMode: migrated.mapRouteMode === 'walking' ? 'walking' : 'direct',
+            agentServiceUrl: typeof migrated.agentServiceUrl === 'string' ? migrated.agentServiceUrl : '',
+            agentAccessToken: typeof migrated.agentAccessToken === 'string' ? migrated.agentAccessToken : '',
+            agentConversations:
+              migrated.agentConversations && typeof migrated.agentConversations === 'object'
+                ? migrated.agentConversations
+                : {},
+            storageHydrated: true,
+            storageStatus: 'ready',
+            storageError: null,
+            storageDbPath: meta.dbPath ?? s.storageDbPath,
+            lastSyncedAt: meta.updatedAt ?? s.lastSyncedAt,
+          }
+        }),
+      setStorageMeta: (patch) => set(patch),
       setAmapJsKey: (jsKey) => set({ amapJsKey: jsKey.trim() }),
       setMapDisplayProvider: (mapDisplayProvider) => set({ mapDisplayProvider }),
       setMapRouteMode: (mapRouteMode) => set({ mapRouteMode }),
@@ -1069,52 +1129,208 @@ export const useTripStore = create<TripState>()(
           selectedActivityId: s.selectedActivityId === activityId ? null : s.selectedActivityId,
           editingActivityId: s.editingActivityId === activityId ? null : s.editingActivityId,
         })),
-    }),
-    {
-      name: 'tripnote-store',
-      version: 14,
-      migrate: (persisted: unknown, version) => {
-        const state = persisted as
-          | { trips?: Trip[]; deletedTrips?: DeletedTrip[]; activeTripId?: string; trip?: unknown; theme?: unknown }
-          | undefined
-        if (!state) return persisted as object
-        // v5：移除已废弃的深色主题偏好，统一使用优化后的浅色界面。
-        const { theme: _legacyTheme, ...stateWithoutTheme } = state
-        // v4：为既有多旅程补上想去清单字段，并继续兼容更早的花费结构。
-        if (stateWithoutTheme.trips) {
-          // v11：将从未改名的旧关西示例换成东北大环线。
-          // v12：为既有数据补上回收站。
-          // v14：将未编辑的旧东北样例换成自驾环线。
-          const replacingLegacySample = stateWithoutTheme.trips.some((trip) => trip.id === 'trip-kansai' && trip.name === '日本关西之旅（示例）')
-          const trips = stateWithoutTheme.trips.map((trip) =>
-            (trip.id === 'trip-kansai' && trip.name === '日本关西之旅（示例）') ||
-            (version < 14 && isUneditedNortheastSample(trip)) ? seedTrip : migrateTrip(trip),
-          )
-          return {
-            ...stateWithoutTheme,
-            trips,
-            deletedTrips: stateWithoutTheme.deletedTrips ?? [],
-            activeTripId: replacingLegacySample && stateWithoutTheme.activeTripId === 'trip-kansai' ? seedTrip.id : stateWithoutTheme.activeTripId,
-          }
+    }))
+
+export function extractPersistedState(s: TripState): PersistedTripState {
+  return {
+    trips: s.trips,
+    deletedTrips: s.deletedTrips,
+    activeTripId: s.activeTripId,
+    amapJsKey: s.amapJsKey,
+    mapDisplayProvider: s.mapDisplayProvider,
+    mapRouteMode: s.mapRouteMode,
+    agentServiceUrl: s.agentServiceUrl,
+    agentAccessToken: s.agentAccessToken,
+    agentConversations: s.agentConversations,
+  }
+}
+
+export function migratePersistedState(persisted: unknown, version: number): Partial<PersistedTripState> {
+  const state = persisted as
+    | (Partial<PersistedTripState> & { trip?: unknown; theme?: unknown })
+    | undefined
+  if (!state) return {}
+  // v5：移除已废弃的深色主题偏好，统一使用优化后的浅色界面。
+  const { theme: _legacyTheme, ...stateWithoutTheme } = state
+  // v4：为既有多旅程补上想去清单字段，并继续兼容更早的花费结构。
+  if (stateWithoutTheme.trips) {
+    // v11：将从未改名的旧关西示例换成东北大环线。
+    // v12：为既有数据补上回收站。
+    // v14：将未编辑的旧东北样例换成自驾环线。
+    const replacingLegacySample = stateWithoutTheme.trips.some((trip) => trip.id === 'trip-kansai' && trip.name === '日本关西之旅（示例）')
+    const trips = stateWithoutTheme.trips.map((trip) =>
+      (trip.id === 'trip-kansai' && trip.name === '日本关西之旅（示例）') ||
+      (version < 14 && isUneditedNortheastSample(trip)) ? seedTrip : migrateTrip(trip),
+    )
+    return {
+      ...stateWithoutTheme,
+      trips,
+      deletedTrips: stateWithoutTheme.deletedTrips ?? [],
+      activeTripId: replacingLegacySample && stateWithoutTheme.activeTripId === 'trip-kansai' ? seedTrip.id : stateWithoutTheme.activeTripId,
+    }
+  }
+  // v2 及更早：单个 trip → 包装成数组
+  if (stateWithoutTheme.trip) {
+    const trip = migrateTrip(stateWithoutTheme.trip)
+    return { ...stateWithoutTheme, trips: [trip], deletedTrips: stateWithoutTheme.deletedTrips ?? [], activeTripId: trip.id }
+  }
+  return stateWithoutTheme
+}
+
+// ── SQLite 持久化同步控制器 ──
+let isApplyingRemote = false
+let hasLoadedRemote = false
+let lastSyncedFingerprint = ''
+let lastServerUpdatedAt: string | null = null
+let pendingPayload: { state: PersistedTripState; fingerprint: string } | null = null
+let syncTimer: number | null = null
+let writeQueue: Promise<void> = Promise.resolve()
+let activeSyncInFlight = false
+
+function clearSyncTimer() {
+  if (syncTimer != null) {
+    window.clearTimeout(syncTimer)
+    syncTimer = null
+  }
+}
+
+function enqueueRemoteSave(options?: { keepalive?: boolean }): Promise<void> {
+  if (!pendingPayload) return writeQueue
+  const target = pendingPayload
+  pendingPayload = null
+
+  const task = writeQueue.catch(() => undefined).then(async () => {
+    activeSyncInFlight = true
+    useTripStore.getState().setStorageMeta({ storageStatus: 'saving', storageError: null })
+    try {
+      const res = await replaceRemoteState(target.state, options)
+      lastSyncedFingerprint = target.fingerprint
+      lastServerUpdatedAt = res.updatedAt
+      useTripStore.getState().setStorageMeta({
+        storageDbPath: res.dbPath,
+        lastSyncedAt: res.updatedAt,
+        ...(pendingPayload ? {} : { storageStatus: 'ready', storageError: null }),
+      })
+    } catch (err) {
+      if (!pendingPayload) pendingPayload = target
+      useTripStore.getState().setStorageMeta({
+        storageStatus: 'error',
+        storageError: err instanceof Error ? err.message : '保存到本地 SQLite 失败',
+      })
+    } finally {
+      activeSyncInFlight = false
+    }
+  })
+  writeQueue = task
+  return task
+}
+
+export async function loadRemoteStorage(
+  isInitial = false,
+  onMigrated?: (tripCount: number) => void,
+): Promise<void> {
+  try {
+    let remote = await fetchRemoteState()
+
+    if (!remote.initialized || !remote.state || remote.state.trips.length === 0) {
+      const legacy = readLegacyLocalStorage(migratePersistedState)
+      if (legacy) {
+        remote = await replaceRemoteState(legacy)
+        markLegacyLocalStorageMigrated()
+        onMigrated?.(legacy.trips.length)
+      } else {
+        const initial = extractPersistedState(useTripStore.getState())
+        remote = await replaceRemoteState(initial)
+      }
+    }
+
+    if (remote.state) {
+      hasLoadedRemote = true
+      const shouldApply = isInitial || remote.updatedAt !== lastServerUpdatedAt
+      if (shouldApply) {
+        isApplyingRemote = true
+        try {
+          useTripStore.getState().hydrateFromRemote(remote.state, {
+            dbPath: remote.dbPath,
+            updatedAt: remote.updatedAt,
+          })
+          lastSyncedFingerprint = JSON.stringify(extractPersistedState(useTripStore.getState()))
+          lastServerUpdatedAt = remote.updatedAt
+        } finally {
+          isApplyingRemote = false
         }
-        // v2 及更早：单个 trip → 包装成数组
-        if (stateWithoutTheme.trip) {
-          const trip = migrateTrip(stateWithoutTheme.trip)
-          return { ...stateWithoutTheme, trips: [trip], deletedTrips: stateWithoutTheme.deletedTrips ?? [], activeTripId: trip.id }
-        }
-        return stateWithoutTheme
-      },
-      partialize: (s) => ({
-        trips: s.trips,
-        deletedTrips: s.deletedTrips,
-        activeTripId: s.activeTripId,
-        amapJsKey: s.amapJsKey,
-        mapDisplayProvider: s.mapDisplayProvider,
-        mapRouteMode: s.mapRouteMode,
-        agentServiceUrl: s.agentServiceUrl,
-        agentAccessToken: s.agentAccessToken,
-        agentConversations: s.agentConversations,
-      }),
-    },
-  ),
-)
+      } else {
+        useTripStore.getState().setStorageMeta({
+          storageHydrated: true,
+          storageStatus: 'ready',
+          storageError: null,
+          storageDbPath: remote.dbPath,
+          lastSyncedAt: remote.updatedAt,
+        })
+      }
+    }
+  } catch (err) {
+    useTripStore.getState().setStorageMeta({
+      storageHydrated: true,
+      storageStatus: 'error',
+      storageError: err instanceof Error ? err.message : '无法连接本地 SQLite 服务',
+    })
+  }
+}
+
+export function retryRemoteSync(): Promise<void> {
+  clearSyncTimer()
+  if (!hasLoadedRemote) return loadRemoteStorage(true)
+  if (pendingPayload) return enqueueRemoteSave()
+  return loadRemoteStorage(false)
+}
+
+export function initRemoteStorageSync(onMigrated?: (tripCount: number) => void): () => void {
+  void loadRemoteStorage(true, onMigrated)
+
+  const unsubscribe = useTripStore.subscribe((state) => {
+    if (!state.storageHydrated || !hasLoadedRemote || isApplyingRemote) return
+    const persisted = extractPersistedState(state)
+    const fingerprint = JSON.stringify(persisted)
+    if (fingerprint === lastSyncedFingerprint) return
+
+    pendingPayload = { state: persisted, fingerprint }
+    if (state.storageStatus !== 'saving') {
+      useTripStore.getState().setStorageMeta({ storageStatus: 'saving', storageError: null })
+    }
+    clearSyncTimer()
+    syncTimer = window.setTimeout(() => {
+      syncTimer = null
+      void enqueueRemoteSave()
+    }, 200)
+  })
+
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') {
+      clearSyncTimer()
+      if (pendingPayload) void enqueueRemoteSave({ keepalive: true })
+    } else if (document.visibilityState === 'visible') {
+      if (pendingPayload) {
+        clearSyncTimer()
+        void enqueueRemoteSave()
+      } else if (!activeSyncInFlight) {
+        void loadRemoteStorage(false)
+      }
+    }
+  }
+
+  const onPageHide = () => {
+    clearSyncTimer()
+    if (pendingPayload) void enqueueRemoteSave({ keepalive: true })
+  }
+
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  window.addEventListener('pagehide', onPageHide)
+
+  return () => {
+    unsubscribe()
+    clearSyncTimer()
+    document.removeEventListener('visibilitychange', onVisibilityChange)
+    window.removeEventListener('pagehide', onPageHide)
+  }
+}

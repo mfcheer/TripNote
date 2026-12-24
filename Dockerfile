@@ -6,7 +6,15 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM m.daocloud.io/docker.io/library/nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist /usr/share/nginx/html
+FROM m.daocloud.io/docker.io/library/node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=80
+ENV HOST=0.0.0.0
+ENV TRIPNOTE_DB_PATH=/app/data/tripnote.db
+COPY package.json ./
+COPY server ./server
+COPY --from=build /app/dist ./dist
+VOLUME ["/app/data"]
 EXPOSE 80
+CMD ["node", "--no-warnings", "server/index.mjs", "--serve-static"]

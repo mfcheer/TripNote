@@ -9,7 +9,7 @@ import SettingsView from './components/SettingsView'
 import ConfirmDialog from './components/ConfirmDialog'
 import Toast from './components/Toast'
 import NavigationModal from './components/NavigationModal'
-import { useActiveTrip, useTripStore } from './store'
+import { initRemoteStorageSync, retryRemoteSync, useActiveTrip, useTripStore } from './store'
 import type { PlanTab } from './types'
 import { exportTripImage } from './utils/exportTripImage'
 import { useToastStore } from './components/toastStore'
@@ -28,7 +28,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function App() {
-  const { view, planTab, setPlanTab } = useTripStore()
+  const { view, planTab, setPlanTab, storageHydrated, storageError } = useTripStore()
   const trip = useActiveTrip()
   const [inWorkspace, setInWorkspace] = useState(() => window.location.hash === '#workspace')
   const [createFromHome, setCreateFromHome] = useState(false)
@@ -41,10 +41,17 @@ export default function App() {
   const [agentPlannerOpen, setAgentPlannerOpen] = useState(false)
 
   useEffect(() => {
+    return initRemoteStorageSync((count) => {
+      useToastStore.getState().show(`已将原浏览器本地的 ${count} 个旅程自动迁移至本地 SQLite 数据库`)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (!storageHydrated) return
     if (localStorage.getItem(LAST_PERSONAL_TRIP_KEY) !== trip.id && !isOriginalExample(trip)) {
       localStorage.setItem(LAST_PERSONAL_TRIP_KEY, trip.id)
     }
-  }, [trip])
+  }, [trip, storageHydrated])
 
   useEffect(() => {
     function syncPage() {
@@ -122,6 +129,7 @@ export default function App() {
   }, [fullScreenMapDayId, planTab, setPlanTab])
 
   useEffect(() => {
+    if (!storageHydrated) return
     function toBackupData(state: ReturnType<typeof useTripStore.getState>): BackupData {
       return {
         trips: state.trips,
@@ -135,7 +143,10 @@ export default function App() {
       }
     }
     scheduleLocalBackup(toBackupData(useTripStore.getState()))
-    const unsubscribe = useTripStore.subscribe((state) => scheduleLocalBackup(toBackupData(state)))
+    const unsubscribe = useTripStore.subscribe((state) => {
+      if (!state.storageHydrated) return
+      scheduleLocalBackup(toBackupData(state))
+    })
     const retryOnFocus = () => { void flushScheduledBackup() }
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') void flushScheduledBackup()
@@ -148,7 +159,7 @@ export default function App() {
       window.removeEventListener('focus', retryOnFocus)
       void flushScheduledBackup()
     }
-  }, [])
+  }, [storageHydrated])
 
   async function downloadImage() {
     setExportingImage(true)
@@ -169,13 +180,43 @@ export default function App() {
     if (choice.outcome === 'dismissed') setInstallPrompt(null)
   }
 
+  const syncErrorBanner = storageError ? (
+    <div role="alert" className="flex shrink-0 items-center justify-between gap-3 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+      <span className="truncate">本地 SQLite 同步异常：{storageError}</span>
+      <button
+        type="button"
+        onClick={() => void retryRemoteSync()}
+        className="shrink-0 rounded-lg border border-red-200 bg-white px-2.5 py-1 font-medium text-red-700 transition-colors hover:bg-red-50"
+      >
+        重试
+      </button>
+    </div>
+  ) : null
+
+  if (!storageHydrated) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-bg text-sm text-text-muted">
+        正在加载本地数据…
+      </div>
+    )
+  }
+
   if (!inWorkspace) {
-    return <TripHome onStart={() => enterWorkspace('create')} onContinue={(tripId) => enterWorkspace('continue', tripId)} onRestore={() => enterWorkspace('restore')} />
+    return (
+      <div className="flex h-full w-full flex-col overflow-hidden">
+        {syncErrorBanner}
+        <div className="min-h-0 flex-1 overflow-hidden">
+          <TripHome onStart={() => enterWorkspace('create')} onContinue={(tripId) => enterWorkspace('continue', tripId)} onRestore={() => enterWorkspace('restore')} />
+        </div>
+        <Toast />
+      </div>
+    )
   }
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-bg">
-      <div className="flex h-full w-full overflow-hidden" aria-hidden={fullScreenMapDayId ? true : undefined} inert={fullScreenMapDayId ? true : undefined}>
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-bg">
+      {syncErrorBanner}
+      <div className="flex min-h-0 w-full flex-1 overflow-hidden" aria-hidden={fullScreenMapDayId ? true : undefined} inert={fullScreenMapDayId ? true : undefined}>
       {view !== 'plan' && <Sidebar onGoHome={goHome} />}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <MobileHeader onExport={downloadImage} exporting={exportingImage} onOpenAgent={() => setAgentPlannerOpen(true)} onGoHome={goHome} />

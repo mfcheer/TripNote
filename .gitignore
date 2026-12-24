@@ -11,6 +11,13 @@ node_modules
 dist
 dist-ssr
 *.local
+
+# Local SQLite database
+/data/
+*.db
+*.db-wal
+*.db-shm
+
 agent-server/.env
 .playwright-cli/
 .DS_Store
